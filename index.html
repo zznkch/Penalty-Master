@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>⚽ Penalty Master Mobile</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+    
+    <style>
+        /* ===== GLOBAL STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: #000;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        #app {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+        
+        #gameContainer {
+            width: 360px;
+            height: 640px;
+            position: relative;
+            background: linear-gradient(180deg, #2d4a73 0%, #1e3a5f 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            transform-origin: center;
+        }
+        
+        /* ===== ORIENTATION OVERLAY ===== */
+        #orientationOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            color: #fff;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            z-index: 10000;
+        }
+        
+        /* ===== ANIMATED BACKGROUND ===== */
+        #bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        .stadium-lights {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, rgba(255,255,150,0.8) 0%, rgba(255,255,150,0.2) 50%, transparent 100%);
+            border-radius: 50%;
+            animation: spotlight 4s ease-in-out infinite alternate;
+        }
+        
+        .light-1 { top: 20px; left: 50px; animation-delay: 0s; }
+        .light-2 { top: 30px; right: 80px; animation-delay: 1s; }
+        .light-3 { top: 60px; left: 150px; animation-delay: 2s; }
+        
+        @keyframes spotlight {
+            0% { opacity: 0.3; transform: scale(1); }
+            100% { opacity: 0.8; transform: scale(1.2); }
+        }
+        
+        .crowd-layer {
+            position: absolute;
+            width: 120%;
+            height: 60px;
+            background: linear-gradient(90deg, #333, #555, #333);
+            animation: crowdWave 6s ease-in-out infinite;
+        }
+        
+        .crowd-1 { top: 80px; left: -10%; animation-delay: 0s; }
+        .crowd-2 { top: 120px; left: -10%; animation-delay: 2s; }
+        
+        @keyframes crowdWave {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(10px); }
+        }
+        
+        /* ===== SCREENS ===== */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease-out;
+        }
+        
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* ===== MENU SCREEN ===== */
+        #menuScreen {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .game-title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 3px 3px 0 #333, 6px 6px 10px rgba(0,0,0,0.5);
+            margin-bottom: 40px;
+            animation: titlePulse 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes titlePulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+        
+        .mascot {
+            width: 80px;
+            height: 80px;
+            margin: 10px;
+            cursor: pointer;
+        }
+        
+        .mascot-eyes {
+            animation: blink 3s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 94%, 100% { opacity: 1; }
+            95%, 99% { opacity: 0; }
+        }
+        
+        /* ===== BUTTONS ===== */
+        .btn {
+            width: 200px;
+            height: 50px;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            margin: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn:hover, .btn:focus {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+            filter: brightness(1.1);
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-primary { background: linear-gradient(135deg, #4ecdc4, #44a08d); }
+        .btn-secondary { background: linear-gradient(135deg, #a8edea, #fed6e3); color: #333; }
+        
+        /* ===== GAME SCREEN ===== */
+        #gameScreen {
+            background: linear-gradient(180deg, #87ceeb 0%, #228b22 60%, #006400 100%);
+        }
+        
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* ===== GAME UI ===== */
+        .game-hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 100;
+        }
+        
+        .score-display {
+            font-size: 20px;
+        }
+        
+        .pause-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        /* ===== POWER INDICATOR ===== */
+        .power-indicator {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            border: 2px solid #fff;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .power-indicator.visible {
+            opacity: 1;
+        }
+        
+        .power-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+            border-radius: 8px;
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+        
+        /* ===== GOAL CELEBRATION ===== */
+        .goal-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 60px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 4px 4px 0 #ff6b6b, 8px 8px 20px rgba(0,0,0,0.8);
+            z-index: 1000;
+            opacity: 0;
+        }
+        
+        .goal-text.animate {
+            animation: goalCelebration 2s ease-out;
+        }
+        
+        @keyframes goalCelebration {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+        }
+        
+        /* ===== SPEECH BUBBLES ===== */
+        .speech-bubble {
+            position: absolute;
+            background: #fff;
+            border: 3px solid #333;
+            border-radius: 20px;
+            padding: 10px 15px;
+            max-width: 150px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            opacity: 0;
+            transform: scale(0);
+            z-index: 200;
+        }
+        
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 30px;
+            width: 0;
+            height: 0;
+            border: 10px solid transparent;
+            border-top-color: #fff;
+        }
+        
+        .speech-bubble.animate {
+            animation: speechPop 2s ease-out;
+        }
+        
+        @keyframes speechPop {
+            0% { transform: scale(0); opacity: 0; }
+            20% { transform: scale(1.1); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0; }
+        }
+        
+        /* ===== PAUSE OVERLAY ===== */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+        
+        .overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: #fff;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            max-width: 280px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+        
+        /* ===== RESPONSIVE SCALING ===== */
+        @media screen and (max-width: 320px) {
+            #gameContainer {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+        
+        @media screen and (orientation: landscape) {
+            #orientationOverlay {
+                display: flex;
+            }
+        }
+        
+        /* ===== ACCESSIBILITY ===== */
+        .btn:focus, .pause-btn:focus {
+            outline: 3px solid #ffff00;
+            outline-offset: 2px;
+        }
+        
+        /* ===== SHAKE ANIMATION ===== */
+        @keyframes shake {
+            0% { transform: translate(0); }
+            25% { transform: translate(-5px, 2px); }
+            50% { transform: translate(5px, -2px); }
+            75% { transform: translate(-3px, -1px); }
+            100% { transform: translate(0); }
+        }
+        
+        .shake {
+            animation: shake 0.15s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Orientation Overlay -->
+    <div id="orientationOverlay">
+        <div style="font-size: 64px; margin-bottom: 20px;">📱</div>
+        <div>Tourne ton appareil</div>
+        <div style="font-size: 18px; margin-top: 10px;">(Portrait uniquement)</div>
+    </div>
+    
+    <!-- Main App Container -->
+    <div id="app">
+        <div id="gameContainer">
+            <!-- Animated Background -->
+            <div id="bg">
+                <div class="stadium-lights light-1"></div>
+                <div class="stadium-lights light-2"></div>
+                <div class="stadium-lights light-3"></div>
+                <div class="crowd-layer crowd-1"></div>
+                <div class="crowd-layer crowd-2"></div>
+            </div>
+            
+            <!-- Menu Screen -->
+            <div id="menuScreen" class="screen active">
+                <h1 class="game-title">⚽ PENALTY<br>MASTER</h1>
+                
+                <!-- Mascots -->
+                <div style="display: flex; margin: 20px 0;">
+                    <svg class="mascot" viewBox="0 0 80 80">
+                        <!-- Player Mascot -->
+                        <circle cx="40" cy="35" r="20" fill="#fdbcb4"/>
+                        <circle cx="35" cy="30" r="3" fill="#333" class="mascot-eyes"/>
+                        <circle cx="45" cy="30" r="3" fill="#333" class="mascot-eyes"/>
+                        <path d="M35 40 Q40 45 45 40" stroke="#333" stroke-width="2" fill="none"/>
+                        <rect x="30" y="55" width="20" height="20" rx="5" fill="#ff6b6b"/>
+                    </svg>
+                    
+                    <svg class="mascot" viewBox="0 0 80 80">
+                        <!-- Goalkeeper Mascot -->
+                        <circle cx="40" cy="35" r="20" fill="#fdbcb4"/>
+                        <circle cx="35" cy="30" r="3" fill="#333" class="mascot-eyes"/>
+                        <circle cx="45" cy="30" r="3" fill="#333" class="mascot-eyes"/>
+                        <path d="M35 40 Q40 35 45 40" stroke="#333" stroke-width="2" fill="none"/>
+                        <rect x="30" y="55" width="20" height="20" rx="5" fill="#4ecdc4"/>
+                    </svg>
+                </div>
+                
+                <!-- Menu Buttons -->
+                <button class="btn btn-primary" onclick="startGame()">🎮 Jouer</button>
+                <button class="btn" onclick="showModes()">🎯 Modes</button>
+                <button class="btn" onclick="showLeaderboard()">🏆 Classement</button>
+                <button class="btn" onclick="showOptions()">⚙️ Options</button>
+                
+                <div style="position: absolute; bottom: 20px; font-size: 12px; color: #fff; text-align: center; opacity: 0.8;">
+                    💡 Astuce: glisse plus vite pour tirer plus fort !
+                </div>
+            </div>
+            
+            <!-- Game Screen -->
+            <div id="gameScreen" class="screen">
+                <!-- Game HUD -->
+                <div class="game-hud">
+                    <div class="score-display" id="scoreDisplay">Score: 0/5</div>
+                    <button class="pause-btn" onclick="pauseGame()">||</button>
+                </div>
+                
+                <!-- Power Indicator -->
+                <div class="power-indicator" id="powerIndicator">
+                    <div class="power-bar" id="powerBar"></div>
+                </div>
+                
+                <!-- Game Canvas -->
+                <canvas id="gameCanvas" width="360" height="640"></canvas>
+                
+                <!-- Goal Text -->
+                <div class="goal-text" id="goalText">GOOOAAAAL !!!</div>
+                
+                <!-- Speech Bubble -->
+                <div class="speech-bubble" id="speechBubble"></div>
+            </div>
+            
+            <!-- Pause Overlay -->
+            <div class="overlay" id="pauseOverlay">
+                <div class="modal">
+                    <h2>Pause</h2>
+                    <button class="btn" onclick="resumeGame()">Reprendre</button>
+                    <button class="btn btn-secondary" onclick="quitGame()">Quitter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+        
+        // ===== CONSTANTS & CONFIGURATION =====
+        const CONFIG = {
+            CANVAS_WIDTH: 360,
+            CANVAS_HEIGHT: 640,
+            P_MAX: 160,                  // Max drag distance in pixels
+            BALL_MASS: 0.43,             // Ball mass in kg
+            DRAG_AIR: 0.012,             // Air drag coefficient
+            LIFT_COEFF: 0.008,           // Magnus effect coefficient
+            GRAVITY: 180,                // Gravity in px/s²
+            FRICTION_GROUND: 0.9,        // Ground friction
+            GK_REACTION_MS: 180,         // Goalkeeper reaction time
+            GK_MAX_SPEED: 520,           // Max goalkeeper speed
+            POST_RESTITUTION: 0.55,      // Post rebound coefficient
+            GOAL_X1: 100,                // Goal left boundary
+            GOAL_X2: 260,                // Goal right boundary  
+            GOAL_Y1: 80,                 // Goal top (crossbar)
+            GOAL_Y2: 150,                // Goal bottom
+            BALL_RADIUS: 12,             // Ball radius
+            POST_RADIUS: 8               // Post radius
+        };
+        
+        // ===== GLOBAL STATE =====
+        let gameState = 'MENU';
+        let gameMode = 'classic';
+        let currentScreen = 'menuScreen';
+        let score = 0;
+        let totalShots = 0;
+        let maxShots = 5;
+        let gameStartTime = 0;
+        let timeRemaining = 60;
+        let isPaused = false;
+        let animationId = null;
+        let lastTime = 0;
+        
+        // Ball physics state
+        let ball = {
+            x: 180,      // Center bottom
+            y: 550,
+            vx: 0,
+            vy: 0,
+            radius: CONFIG.BALL_RADIUS,
+            isFlying: false,
+            isDragging: false,
+            startX: 180,
+            startY: 550
+        };
+        
+        // Drag control state
+        let dragState = {
+            startX: 0,
+            startY: 0,
+            currentX: 0,
+            currentY: 0,
+            power: 0,
+            angle: 0,
+            isDragging: false
+        };
+        
+        // Goalkeeper state
+        let goalkeeper = {
+            x: 180,
+            y: 120,
+            targetX: 180,
+            isMoving: false,
+            hasMoved: false,
+            difficulty: 'normal'
+        };
+        
+        // Audio context and nodes
+        let audioContext = null;
+        let audioUnlocked = false;
+        let audioSettings = {
+            music: true,
+            sfx: true,
+            volume: 0.8
+        };
+        
+        // Game settings
+        let gameSettings = {
+            music: true,
+            sfx: true,
+            difficulty: 'normal',
+            jersey: '#ff6b6b',
+            ball: 'classic'
+        };
+        
+        // ===== DOM ELEMENTS =====
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const powerIndicator = document.getElementById('powerIndicator');
+        const powerBar = document.getElementById('powerBar');
+        const goalText = document.getElementById('goalText');
+        const speechBubble = document.getElementById('speechBubble');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        
+        // ===== AUDIO MANAGER =====
+        const AudioManager = {
+            init() {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.warn('Web Audio API not supported');
+                    return false;
+                }
+                return true;
+            },
+            
+            unlockAudio() {
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume().then(() => {
+                        audioUnlocked = true;
+                        console.log('Audio unlocked');
+                    });
+                }
+            },
+            
+            playTone(frequency, duration, type = 'sine', volume = 0.1) {
+                if (!audioContext || !audioSettings.sfx) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(volume * audioSettings.volume, audioContext.currentTime + 0.01);
+                gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            },
+            
+            playSFX(type) {
+                switch(type) {
+                    case 'kick':
+                        this.playTone(150, 0.1, 'sawtooth', 0.2);
+                        break;
+                    case 'goal':
+                        // Celebration fanfare
+                        setTimeout(() => this.playTone(440, 0.2), 0);
+                        setTimeout(() => this.playTone(554, 0.2), 100);
+                        setTimeout(() => this.playTone(659, 0.3), 200);
+                        break;
+                    case 'save':
+                        this.playTone(200, 0.15, 'square', 0.15);
+                        break;
+                    case 'post':
+                        this.playTone(800, 0.1, 'triangle', 0.3);
+                        break;
+                    case 'crowd_cheer':
+                        this.playTone(300, 0.5, 'sawtooth', 0.1);
+                        break;
+                    case 'crowd_boo':
+                        this.playTone(100, 0.3, 'sawtooth', 0.1);
+                        break;
+                    case 'button':
+                        this.playTone(600, 0.05, 'square', 0.1);
+                        break;
+                }
+            }
+        };
+        
+        // ===== STORAGE MANAGER =====
+        const StorageManager = {
+            loadScores() {
+                try {
+                    const data = localStorage.getItem('pm_scores_v1');
+                    return data ? JSON.parse(data) : [];
+                } catch(e) {
+                    return [];
+                }
+            },
+            
+            saveScore(name, mode, score) {
+                try {
+                    const scores = this.loadScores();
+                    scores.push({
+                        name: name,
+                        mode: mode,
+                        score: score,
+                        dateISO: new Date().toISOString()
+                    });
+                    
+                    // Keep top 100 scores per mode
+                    const sortedScores = scores.sort((a, b) => b.score - a.score || new Date(b.dateISO) - new Date(a.dateISO));
+                    localStorage.setItem('pm_scores_v1', JSON.stringify(sortedScores.slice(0, 100)));
+                    return true;
+                } catch(e) {
+                    return false;
+                }
+            },
+            
+            loadSettings() {
+                try {
+                    const data = localStorage.getItem('pm_settings_v1');
+                    return data ? {...gameSettings, ...JSON.parse(data)} : gameSettings;
+                } catch(e) {
+                    return gameSettings;
+                }
+            },
+            
+            saveSettings(settings) {
+                try {
+                    localStorage.setItem('pm_settings_v1', JSON.stringify(settings));
+                    return true;
+                } catch(e) {
+                    return false;
+                }
+            }
+        };
+        
+        // ===== PHYSICS ENGINE =====
+        const PhysicsEngine = {
+            update(dt) {
+                if (!ball.isFlying) return;
+                
+                // Apply air drag
+                const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+                if (speed > 0) {
+                    const dragForce = CONFIG.DRAG_AIR * speed * speed;
+                    ball.vx -= (ball.vx / speed) * dragForce * dt;
+                    ball.vy -= (ball.vy / speed) * dragForce * dt;
+                }
+                
+                // Apply Magnus effect (lift) for fast shots
+                if (speed > 200) {
+                    const liftForce = CONFIG.LIFT_COEFF * speed;
+                    ball.vy -= liftForce * dt;
+                }
+                
+                // Apply gravity
+                ball.vy += CONFIG.GRAVITY * dt;
+                
+                // Update position
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+                
+                // Check collisions
+                this.checkCollisions();
+                
+                // Check if ball is out of bounds
+                if (ball.y > CONFIG.CANVAS_HEIGHT + 50) {
+                    this.endShot('miss');
+                }
+            },
+            
+            checkCollisions() {
+                // Goal posts collision
+                const leftPostX = CONFIG.GOAL_X1;
+                const rightPostX = CONFIG.GOAL_X2;
+                const crossbarY = CONFIG.GOAL_Y1;
+                
+                // Left post
+                if (this.circleCircleCollision(ball.x, ball.y, ball.radius, leftPostX, crossbarY, CONFIG.POST_RADIUS)) {
+                    this.handlePostCollision(leftPostX, crossbarY);
+                    return;
+                }
+                
+                // Right post
+                if (this.circleCircleCollision(ball.x, ball.y, ball.radius, rightPostX, crossbarY, CONFIG.POST_RADIUS)) {
+                    this.handlePostCollision(rightPostX, crossbarY);
+                    return;
+                }
+                
+                // Crossbar collision
+                if (ball.y - ball.radius <= crossbarY && 
+                    ball.x >= CONFIG.GOAL_X1 && ball.x <= CONFIG.GOAL_X2 && 
+                    ball.vy < 0) {
+                    ball.vy = -ball.vy * CONFIG.POST_RESTITUTION;
+                    ball.y = crossbarY + ball.radius;
+                    AudioManager.playSFX('post');
+                    this.shakeScreen();
+                    return;
+                }
+                
+                // Ground collision
+                if (ball.y + ball.radius >= CONFIG.CANVAS_HEIGHT - 20) {
+                    ball.y = CONFIG.CANVAS_HEIGHT - 20 - ball.radius;
+                    ball.vy = -ball.vy * CONFIG.FRICTION_GROUND;
+                    ball.vx *= CONFIG.FRICTION_GROUND;
+                    
+                    // Stop if speed is too low
+                    if (Math.abs(ball.vy) < 20 && Math.abs(ball.vx) < 20) {
+                        this.endShot('miss');
+                    }
+                    return;
+                }
+                
+                // Goal detection - ball must be inside the goal frame
+                if (ball.x >= CONFIG.GOAL_X1 && ball.x <= CONFIG.GOAL_X2 && 
+                    ball.y >= CONFIG.GOAL_Y1 && ball.y <= CONFIG.GOAL_Y2) {
+                    this.endShot('goal');
+                    return;
+                }
+                
+                // Goalkeeper collision
+                if (this.circleCircleCollision(ball.x, ball.y, ball.radius, goalkeeper.x, goalkeeper.y, 25)) {
+                    this.endShot('save');
+                    return;
+                }
+            },
+            
+            circleCircleCollision(x1, y1, r1, x2, y2, r2) {
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < (r1 + r2);
+            },
+            
+            handlePostCollision(postX, postY) {
+                // Calculate collision normal
+                const dx = ball.x - postX;
+                const dy = ball.y - postY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > 0) {
+                    const nx = dx / distance;
+                    const ny = dy / distance;
+                    
+                    // Reflect velocity
+                    const dot = ball.vx * nx + ball.vy * ny;
+                    ball.vx = (ball.vx - 2 * dot * nx) * CONFIG.POST_RESTITUTION;
+                    ball.vy = (ball.vy - 2 * dot * ny) * CONFIG.POST_RESTITUTION;
+                    
+                    // Move ball outside post
+                    const overlap = (ball.radius + CONFIG.POST_RADIUS) - distance;
+                    ball.x += nx * overlap;
+                    ball.y += ny * overlap;
+                }
+                
+                AudioManager.playSFX('post');
+                this.shakeScreen();
+            },
+            
+            shakeScreen() {
+                document.getElementById('gameContainer').classList.add('shake');
+                setTimeout(() => {
+                    document.getElementById('gameContainer').classList.remove('shake');
+                }, 150);
+            },
+            
+            endShot(result) {
+                ball.isFlying = false;
+                ball.vx = 0;
+                ball.vy = 0;
+                
+                setTimeout(() => {
+                    GameManager.handleShotResult(result);
+                }, 500);
+            }
+        };
+        
+        // ===== GOALKEEPER AI =====
+        const GoalkeeperAI = {
+            react(ballVx, ballVy, power) {
+                const difficulty = gameSettings.difficulty;
+                let reactionTime = CONFIG.GK_REACTION_MS;
+                let accuracy = 0.5;
+                let speed = CONFIG.GK_MAX_SPEED;
+                
+                // Adjust AI based on difficulty
+                switch(difficulty) {
+                    case 'easy':
+                        reactionTime = 300;
+                        accuracy = 0.3;
+                        speed *= 0.7;
+                        break;
+                    case 'normal':
+                        reactionTime = 180;
+                        accuracy = 0.5;
+                        speed *= 0.85;
+                        break;
+                    case 'hard':
+                        reactionTime = 120;
+                        accuracy = 0.7;
+                        speed *= 1.0;
+                        break;
+                    case 'expert':
+                        reactionTime = 80;
+                        accuracy = 0.85;
+                        speed *= 1.2;
+                        break;
+                }
+                
+                setTimeout(() => {
+                    if (!ball.isFlying) return;
+                    
+                    let targetX = 180; // Center by default
+                    
+                    // Predict ball trajectory
+                    if (Math.random() < accuracy) {
+                        // Calculate where ball will be when it reaches goal line
+                        const timeToGoal = Math.abs((ball.y - CONFIG.GOAL_Y1) / ballVy);
+                        const predictedX = ball.x + ballVx * timeToGoal;
+                        
+                        // Add some randomness
+                        targetX = predictedX + (Math.random() - 0.5) * 40;
+                    } else {
+                        // Random movement
+                        const options = [CONFIG.GOAL_X1 + 30, 180, CONFIG.GOAL_X2 - 30];
+                        targetX = options[Math.floor(Math.random() * options.length)];
+                    }
+                    
+                    // Clamp to goal area
+                    targetX = Math.max(CONFIG.GOAL_X1 + 20, Math.min(CONFIG.GOAL_X2 - 20, targetX));
+                    
+                    goalkeeper.targetX = targetX;
+                    goalkeeper.isMoving = true;
+                    goalkeeper.hasMoved = true;
+                    
+                }, reactionTime);
+            },
+            
+            update(dt) {
+                if (goalkeeper.isMoving) {
+                    const dx = goalkeeper.targetX - goalkeeper.x;
+                    if (Math.abs(dx) > 2) {
+                        const speed = CONFIG.GK_MAX_SPEED * (gameSettings.difficulty === 'expert' ? 1.2 : 1.0);
+                        goalkeeper.x += Math.sign(dx) * speed * dt;
+                    } else {
+                        goalkeeper.isMoving = false;
+                    }
+                }
+            },
+            
+            reset() {
+                goalkeeper.x = 180;
+                goalkeeper.targetX = 180;
+                goalkeeper.isMoving = false;
+                goalkeeper.hasMoved = false;
+            },
+            
+            getReactionQuote(result) {
+                const quotes = {
+                    save: [
+                        "Trop nuuuul ! 😝",
+                        "Toujours au centre ? pff",
+                        "Merci pour l'entraînement !",
+                        "Facile ! 🥱",
+                        "Tu peux mieux faire !"
+                    ],
+                    goal: [
+                        "Trop foooort ! 😳",
+                        "Pas vu venir…",
+                        "Ok, respect ! 👏",
+                        "Waouw ! 🤯",
+                        "Belle frappe !"
+                    ],
+                    miss: [
+                        "Même pas cadré ?! 😂",
+                        "À côté ! 🎯",
+                        "Entraîne-toi ! 😏",
+                        "Où tu vises ? 🤔"
+                    ]
+                };
+                
+                const categoryQuotes = quotes[result] || quotes.miss;
+                return categoryQuotes[Math.floor(Math.random() * categoryQuotes.length)];
+            }
+        };
+        
+        // ===== GAME MANAGER =====
+        const GameManager = {
+            init() {
+                // Load settings
+                gameSettings = StorageManager.loadSettings();
+                
+                // Initialize audio
+                AudioManager.init();
+                
+                // Set up canvas
+                this.setupCanvas();
+                
+                // Set up input handlers
+                this.setupInputHandlers();
+                
+                // Start render loop
+                this.startRenderLoop();
+                
+                console.log('Game initialized');
+            },
+            
+            setupCanvas() {
+                canvas.width = CONFIG.CANVAS_WIDTH;
+                canvas.height = CONFIG.CANVAS_HEIGHT;
+                ctx.imageSmoothingEnabled = false;
+            },
+            
+            setupInputHandlers() {
+                // Touch/Mouse events for ball dragging
+                canvas.addEventListener('pointerdown', this.handlePointerDown.bind(this));
+                canvas.addEventListener('pointermove', this.handlePointerMove.bind(this));
+                canvas.addEventListener('pointerup', this.handlePointerUp.bind(this));
+                canvas.addEventListener('pointercancel', this.handlePointerUp.bind(this));
+                
+                // Prevent context menu
+                canvas.addEventListener('contextmenu', e => e.preventDefault());
+                
+                // Keyboard controls
+                document.addEventListener('keydown', this.handleKeyDown.bind(this));
+                
+                // Audio unlock on first interaction
+                document.addEventListener('click', () => {
+                    if (!audioUnlocked) {
+                        AudioManager.unlockAudio();
+                    }
+                }, { once: true });
+            },
+            
+            handlePointerDown(e) {
+                if (gameState !== 'AIMING' && gameState !== 'READY') return;
+                if (isPaused) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+                
+                // Check if touching the ball
+                const dx = x - ball.x;
+                const dy = y - ball.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance <= ball.radius * 2) {
+                    dragState.isDragging = true;
+                    dragState.startX = x;
+                    dragState.startY = y;
+                    dragState.currentX = x;
+                    dragState.currentY = y;
+                    
+                    gameState = 'AIMING';
+                    powerIndicator.classList.add('visible');
+                    
+                    AudioManager.playSFX('button');
+                    e.preventDefault();
+                }
+            },
+            
+            handlePointerMove(e) {
+                if (!dragState.isDragging) return;
+                if (isPaused) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+                
+                dragState.currentX = x;
+                dragState.currentY = y;
+                
+                // Calculate drag vector
+                const dx = dragState.currentX - dragState.startX;
+                const dy = dragState.currentY - dragState.startY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // Clamp to maximum power
+                dragState.power = Math.min(distance / CONFIG.P_MAX, 1.0);
+                dragState.angle = Math.atan2(dy, dx);
+                
+                // Update power indicator
+                powerBar.style.width = (dragState.power * 100) + '%';
+                
+                e.preventDefault();
+            },
+            
+            handlePointerUp(e) {
+                if (!dragState.isDragging) return;
+                
+                dragState.isDragging = false;
+                powerIndicator.classList.remove('visible');
+                
+                if (dragState.power > 0.1) {
+                    this.shootBall();
+                } else {
+                    gameState = 'READY';
+                }
+                
+                e.preventDefault();
+            },
+            
+            handleKeyDown(e) {
+                switch(e.code) {
+                    case 'Space':
+                        if (gameState === 'READY') {
+                            this.startAiming();
+                        }
+                        e.preventDefault();
+                        break;
+                    case 'Escape':
+                        if (gameState.includes('GAME')) {
+                            this.pauseGame();
+                        }
+                        break;
+                }
+            },
+            
+            shootBall() {
+                gameState = 'FLYING';
+                
+                // Calculate initial velocity based on drag
+                const power = dragState.power;
+                const maxSpeed = 600; // pixels per second
+                const speed = power * maxSpeed;
+                
+                // Invert Y direction (up is negative)
+                ball.vx = Math.cos(dragState.angle) * speed;
+                ball.vy = Math.sin(dragState.angle) * speed;
+                ball.isFlying = true;
+                
+                // Add slight randomness in hard modes
+                if (gameSettings.difficulty === 'hard' || gameSettings.difficulty === 'expert') {
+                    const randomAngle = (Math.random() - 0.5) * 0.1; // ±3 degrees
+                    const cos = Math.cos(randomAngle);
+                    const sin = Math.sin(randomAngle);
+                    const newVx = ball.vx * cos - ball.vy * sin;
+                    const newVy = ball.vx * sin + ball.vy * cos;
+                    ball.vx = newVx;
+                    ball.vy = newVy;
+                }
+                
+                // Trigger goalkeeper AI
+                GoalkeeperAI.react(ball.vx, ball.vy, power);
+                
+                AudioManager.playSFX('kick');
+            },
+            
+            handleShotResult(result) {
+                gameState = 'RESOLVE';
+                
+                switch(result) {
+                    case 'goal':
+                        score++;
+                        this.showGoalCelebration();
+                        AudioManager.playSFX('goal');
+                        AudioManager.playSFX('crowd_cheer');
+                        break;
+                        
+                    case 'save':
+                        this.showGoalkeeperReaction('save');
+                        AudioManager.playSFX('save');
+                        AudioManager.playSFX('crowd_boo');
+                        break;
+                        
+                    case 'miss':
+                        this.showGoalkeeperReaction('miss');
+                        AudioManager.playSFX('crowd_boo');
+                        break;
+                }
+                
+                totalShots++;
+                this.updateScoreDisplay();
+                
+                setTimeout(() => {
+                    if (this.isGameOver()) {
+                        this.endGame();
+                    } else {
+                        this.nextShot();
+                    }
+                }, 2000);
+            },
+            
+            showGoalCelebration() {
+                goalText.classList.add('animate');
+                PhysicsEngine.shakeScreen();
+                
+                // Remove animation class after animation completes
+                setTimeout(() => {
+                    goalText.classList.remove('animate');
+                }, 2000);
+                
+                // Show confetti
+                this.showConfetti();
+            },
+            
+            showGoalkeeperReaction(result) {
+                const quote = GoalkeeperAI.getReactionQuote(result);
+                speechBubble.textContent = quote;
+                speechBubble.style.top = (goalkeeper.y - 40) + 'px';
+                speechBubble.style.left = Math.max(10, Math.min(250, goalkeeper.x - 75)) + 'px';
+                speechBubble.classList.add('animate');
+                
+                setTimeout(() => {
+                    speechBubble.classList.remove('animate');
+                }, 2000);
+            },
+            
+            showConfetti() {
+                // Simple confetti effect using canvas
+                const particles = [];
+                for (let i = 0; i < 50; i++) {
+                    particles.push({
+                        x: CONFIG.CANVAS_WIDTH / 2 + (Math.random() - 0.5) * 100,
+                        y: CONFIG.CANVAS_HEIGHT / 2,
+                        vx: (Math.random() - 0.5) * 200,
+                        vy: -Math.random() * 300 - 100,
+                        color: `hsl(${Math.random() * 360}, 70%, 60%)`,
+                        life: 1.0
+                    });
+                }
+                
+                const animateConfetti = () => {
+                    ctx.save();
+                    particles.forEach((p, index) => {
+                        if (p.life <= 0) {
+                            particles.splice(index, 1);
+                            return;
+                        }
+                        
+                        p.x += p.vx * 0.016;
+                        p.y += p.vy * 0.016;
+                        p.vy += 300 * 0.016; // gravity
+                        p.life -= 0.016 / 2; // 2 second life
+                        
+                        ctx.fillStyle = p.color;
+                        ctx.globalAlpha = p.life;
+                        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+                    });
+                    ctx.restore();
+                    
+                    if (particles.length > 0) {
+                        requestAnimationFrame(animateConfetti);
+                    }
+                };
+                
+                animateConfetti();
+            },
+            
+            isGameOver() {
+                switch(gameMode) {
+                    case 'classic':
+                        return totalShots >= maxShots;
+                    case 'infinite':
+                        return totalShots > score; // Game over on first miss
+                    case 'timed':
+                        return timeRemaining <= 0;
+                    default:
+                        return totalShots >= maxShots;
+                }
+            },
+            
+            nextShot() {
+                // Reset ball and goalkeeper
+                ball.x = ball.startX;
+                ball.y = ball.startY;
+                ball.vx = 0;
+                ball.vy = 0;
+                ball.isFlying = false;
+                
+                GoalkeeperAI.reset();
+                
+                gameState = 'READY';
+            },
+            
+            endGame() {
+                gameState = 'GAME_OVER';
+                // Show results screen (simplified for now)
+                const finalScore = gameMode === 'classic' ? 
+                    `${score}/${maxShots}` : 
+                    score.toString();
+                
+                alert(`Partie terminée !\nScore: ${finalScore}`);
+                this.returnToMenu();
+            },
+            
+            updateScoreDisplay() {
+                switch(gameMode) {
+                    case 'classic':
+                        scoreDisplay.textContent = `Score: ${score}/${maxShots}`;
+                        break;
+                    case 'infinite':
+                        scoreDisplay.textContent = `Buts: ${score}`;
+                        break;
+                    case 'timed':
+                        scoreDisplay.textContent = `Buts: ${score} | ${Math.ceil(timeRemaining)}s`;
+                        break;
+                }
+            },
+            
+            startRenderLoop() {
+                const gameLoop = (currentTime) => {
+                    animationId = requestAnimationFrame(gameLoop);
+                    
+                    const deltaTime = Math.min((currentTime - lastTime) / 1000, 0.016); // Cap at 60fps
+                    lastTime = currentTime;
+                    
+                    if (!isPaused && gameState.includes('GAME') || gameState === 'FLYING' || gameState === 'AIMING') {
+                        this.update(deltaTime);
+                    }
+                    
+                    this.render();
+                };
+                
+                requestAnimationFrame(gameLoop);
+            },
+            
+            update(dt) {
+                // Update physics
+                PhysicsEngine.update(dt);
+                
+                // Update goalkeeper AI
+                GoalkeeperAI.update(dt);
+                
+                // Update timer for timed mode
+                if (gameMode === 'timed' && gameState !== 'GAME_OVER') {
+                    timeRemaining -= dt;
+                    if (timeRemaining <= 0) {
+                        timeRemaining = 0;
+                        this.handleShotResult('time_up');
+                    }
+                    this.updateScoreDisplay();
+                }
+            },
+            
+            render() {
+                // Clear canvas
+                ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+                
+                if (currentScreen !== 'gameScreen') return;
+                
+                this.drawField();
+                this.drawGoal();
+                this.drawBall();
+                this.drawGoalkeeper();
+                this.drawAimingLine();
+            },
+            
+            drawField() {
+                // Grass field
+                ctx.fillStyle = '#228B22';
+                ctx.fillRect(0, CONFIG.CANVAS_HEIGHT * 0.6, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT * 0.4);
+                
+                // Penalty spot
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(ball.startX, ball.startY - 20, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Goal area lines
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(CONFIG.GOAL_X1 - 20, CONFIG.GOAL_Y1, 
+                              (CONFIG.GOAL_X2 - CONFIG.GOAL_X1) + 40, 100);
+            },
+            
+            drawGoal() {
+                // Goal posts
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(CONFIG.GOAL_X1, CONFIG.GOAL_Y1, CONFIG.POST_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(CONFIG.GOAL_X2, CONFIG.GOAL_Y1, CONFIG.POST_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Crossbar
+                ctx.fillRect(CONFIG.GOAL_X1, CONFIG.GOAL_Y1 - CONFIG.POST_RADIUS/2, 
+                           CONFIG.GOAL_X2 - CONFIG.GOAL_X1, CONFIG.POST_RADIUS);
+                
+                // Net (simple grid)
+                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                ctx.lineWidth = 1;
+                const netSpacing = 20;
+                
+                // Vertical lines
+                for (let x = CONFIG.GOAL_X1; x <= CONFIG.GOAL_X2; x += netSpacing) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, CONFIG.GOAL_Y1);
+                    ctx.lineTo(x, CONFIG.GOAL_Y2);
+                    ctx.stroke();
+                }
+                
+                // Horizontal lines
+                for (let y = CONFIG.GOAL_Y1; y <= CONFIG.GOAL_Y2; y += netSpacing) {
+                    ctx.beginPath();
+                    ctx.moveTo(CONFIG.GOAL_X1, y);
+                    ctx.lineTo(CONFIG.GOAL_X2, y);
+                    ctx.stroke();
+                }
+            },
+            
+            drawBall() {
+                // Ball shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                const shadowSize = ball.radius * 0.8;
+                ctx.ellipse(ball.x, ball.y + ball.radius + 5, 
+                          shadowSize, shadowSize * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Ball
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Ball pattern (simple)
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(ball.x - ball.radius * 0.7, ball.y);
+                ctx.lineTo(ball.x + ball.radius * 0.7, ball.y);
+                ctx.moveTo(ball.x, ball.y - ball.radius * 0.7);
+                ctx.lineTo(ball.x, ball.y + ball.radius * 0.7);
+                ctx.stroke();
+            },
+            
+            drawGoalkeeper() {
+                // Goalkeeper shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.beginPath();
+                ctx.ellipse(goalkeeper.x, goalkeeper.y + 30, 20, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Body
+                ctx.fillStyle = gameSettings.difficulty === 'expert' ? '#ff4757' : '#4ecdc4';
+                ctx.fillRect(goalkeeper.x - 15, goalkeeper.y, 30, 25);
+                
+                // Head
+                ctx.fillStyle = '#fdbcb4';
+                ctx.beginPath();
+                ctx.arc(goalkeeper.x, goalkeeper.y - 10, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Eyes
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(goalkeeper.x - 4, goalkeeper.y - 12, 2, 0, Math.PI * 2);
+                ctx.arc(goalkeeper.x + 4, goalkeeper.y - 12, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Arms (extended if moving)
+                ctx.strokeStyle = '#fdbcb4';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                
+                if (goalkeeper.isMoving) {
+                    // Diving pose
+                    const direction = Math.sign(goalkeeper.targetX - goalkeeper.x);
+                    ctx.beginPath();
+                    ctx.moveTo(goalkeeper.x - 15, goalkeeper.y + 5);
+                    ctx.lineTo(goalkeeper.x - 25 * direction, goalkeeper.y - 5);
+                    ctx.moveTo(goalkeeper.x + 15, goalkeeper.y + 5);
+                    ctx.lineTo(goalkeeper.x + 35 * direction, goalkeeper.y - 10);
+                    ctx.stroke();
+                } else {
+                    // Ready pose
+                    ctx.beginPath();
+                    ctx.moveTo(goalkeeper.x - 15, goalkeeper.y + 5);
+                    ctx.lineTo(goalkeeper.x - 25, goalkeeper.y - 5);
+                    ctx.moveTo(goalkeeper.x + 15, goalkeeper.y + 5);
+                    ctx.lineTo(goalkeeper.x + 25, goalkeeper.y - 5);
+                    ctx.stroke();
+                }
+            },
+            
+            drawAimingLine() {
+                if (gameState !== 'AIMING' || !dragState.isDragging) return;
+                
+                const dx = dragState.currentX - dragState.startX;
+                const dy = dragState.currentY - dragState.startY;
+                
+                if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+                
+                // Draw power line
+                ctx.strokeStyle = dragState.power > 0.8 ? '#ff0000' : '#00ff00';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                
+                ctx.beginPath();
+                ctx.moveTo(ball.x, ball.y);
+                ctx.lineTo(ball.x + dx * 0.8, ball.y + dy * 0.8);
+                ctx.stroke();
+                
+                // Draw arrow
+                const arrowX = ball.x + dx * 0.8;
+                const arrowY = ball.y + dy * 0.8;
+                const angle = Math.atan2(dy, dx);
+                
+                ctx.fillStyle = ctx.strokeStyle;
+                ctx.beginPath();
+                ctx.moveTo(arrowX, arrowY);
+                ctx.lineTo(arrowX - 15 * Math.cos(angle - 0.3), arrowY - 15 * Math.sin(angle - 0.3));
+                ctx.lineTo(arrowX - 15 * Math.cos(angle + 0.3), arrowY - 15 * Math.sin(angle + 0.3));
+                ctx.closePath();
+                ctx.fill();
+            }
+        };
+        
+        // ===== SCREEN MANAGEMENT =====
+        function showScreen(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Show target screen
+            const targetScreen = document.getElementById(screenId);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+                currentScreen = screenId;
+            }
+        }
+        
+        // ===== GAME FUNCTIONS =====
+        function startGame(mode = 'classic') {
+            gameMode = mode;
+            gameState = 'READY';
+            score = 0;
+            totalShots = 0;
+            timeRemaining = 60;
+            
+            // Set max shots based on mode
+            switch(mode) {
+                case 'classic':
+                    maxShots = 5;
+                    break;
+                case 'infinite':
+                    maxShots = Infinity;
+                    break;
+                case 'timed':
+                    maxShots = Infinity;
+                    timeRemaining = 60;
+                    break;
+            }
+            
+            // Reset ball and goalkeeper
+            ball.x = ball.startX;
+            ball.y = ball.startY;
+            ball.vx = 0;
+            ball.vy = 0;
+            ball.isFlying = false;
+            
+            GoalkeeperAI.reset();
+            
+            GameManager.updateScoreDisplay();
+            showScreen('gameScreen');
+            
+            AudioManager.playSFX('button');
+        }
+        
+        function pauseGame() {
+            if (gameState.includes('GAME') || gameState === 'FLYING' || gameState === 'AIMING') {
+                isPaused = true;
+                pauseOverlay.classList.add('active');
+                AudioManager.playSFX('button');
+            }
+        }
+        
+        function resumeGame() {
+            isPaused = false;
+            pauseOverlay.classList.remove('active');
+            AudioManager.playSFX('button');
+        }
+        
+        function quitGame() {
+            isPaused = false;
+            pauseOverlay.classList.remove('active');
+            returnToMenu();
+        }
+        
+        function returnToMenu() {
+            gameState = 'MENU';
+            showScreen('menuScreen');
+            AudioManager.playSFX('button');
+        }
+        
+        // Placeholder functions for other screens
+        function showModes() {
+            const mode = prompt('Choisir un mode:\n1. Classique (5 tirs)\n2. Infini\n3. Contre-la-montre', '1');
+            switch(mode) {
+                case '1': startGame('classic'); break;
+                case '2': startGame('infinite'); break;
+                case '3': startGame('timed'); break;
+                default: return;
+            }
+        }
+        
+        function showLeaderboard() {
+            const scores = StorageManager.loadScores();
+            let message = 'Classement:\n\n';
+            
+            scores.slice(0, 10).forEach((score, index) => {
+                const medal = index < 3 ? ['🥇', '🥈', '🥉'][index] : `${index + 1}.`;
+                message += `${medal} ${score.name}: ${score.score} (${score.mode})\n`;
+            });
+            
+            if (scores.length === 0) {
+                message += 'Aucun score enregistré';
+            }
+            
+            alert(message);
+        }
+        
+        function showOptions() {
+            const newDifficulty = prompt(
+                `Difficulté actuelle: ${gameSettings.difficulty}\n\n` +
+                'Choisir:\n1. Facile\n2. Normal\n3. Difficile\n4. Expert', 
+                '2'
+            );
+            
+            const difficulties = ['easy', 'normal', 'hard', 'expert'];
+            if (newDifficulty >= 1 && newDifficulty <= 4) {
+                gameSettings.difficulty = difficulties[newDifficulty - 1];
+                StorageManager.saveSettings(gameSettings);
+                alert('Paramètres sauvegardés !');
+            }
+        }
+        
+        // ===== RESPONSIVE SCALING =====
+        function handleResize() {
+            const app = document.getElementById('app');
+            const container = document.getElementById('gameContainer');
+            
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            const containerRatio = 360 / 640; // 9:16
+            const windowRatio = windowWidth / windowHeight;
+            
+            let scale = 1;
+            
+            if (windowRatio > containerRatio) {
+                // Window is wider than container ratio - fit by height
+                scale = windowHeight / 640;
+            } else {
+                // Window is taller than container ratio - fit by width
+                scale = windowWidth / 360;
+            }
+            
+            // Don't scale up beyond original size on large screens
+            scale = Math.min(scale, 1);
+            
+            container.style.transform = `scale(${scale})`;
+        }
+        
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            GameManager.init();
+            handleResize();
+        });
+        
+        window.addEventListener('resize', handleResize);
+        
+        // Handle orientation changes
+        window.addEventListener('orientationchange', () => {
+            setTimeout(handleResize, 100);
+        });
+        
+        // Check orientation on load and resize
+        function checkOrientation() {
+            const orientationOverlay = document.getElementById('orientationOverlay');
+            
+            if (window.innerHeight < window.innerWidth) {
+                // Landscape mode - show overlay
+                orientationOverlay.style.display = 'flex';
+            } else {
+                // Portrait mode - hide overlay
+                orientationOverlay.style.display = 'none';
+            }
+        }
+        
+        window.addEventListener('resize', checkOrientation);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(checkOrientation, 100);
+        });
+        
+        // Initial orientation check
+        checkOrientation();
+        
+        // ===== TUTORIAL SYSTEM =====
+        let hasShownTutorial = false;
+        
+        function showTutorial() {
+            if (hasShownTutorial) return;
+            
+            hasShownTutorial = true;
+            
+            // Show tutorial bubbles
+            setTimeout(() => {
+                alert('Tutoriel:\n\n1. Maintiens le ballon avec ton doigt\n2. Glisse pour viser, relâche pour tirer\n3. Plus tu glisses loin, plus le tir est puissant !');
+            }, 500);
+        }
+        
+        // ===== GAME MODES EXPANSION =====
+        const GameModes = {
+            classic: {
+                name: 'Classique',
+                description: '5 tirs au but',
+                maxShots: 5,
+                timeLimit: null,
+                scoring: 'goals/total'
+            },
+            
+            infinite: {
+                name: 'Infini',
+                description: 'Continue tant que tu marques',
+                maxShots: Infinity,
+                timeLimit: null,
+                scoring: 'consecutive',
+                onMiss: 'gameOver'
+            },
+            
+            timed: {
+                name: 'Contre-la-montre',
+                description: '60 secondes pour marquer',
+                maxShots: Infinity,
+                timeLimit: 60,
+                scoring: 'total',
+                bonusTime: 3
+            },
+            
+            chaos: {
+                name: 'Cartoon Chaos',
+                description: 'Effets aléatoires à chaque tir',
+                maxShots: 10,
+                timeLimit: null,
+                scoring: 'goals/total',
+                mutators: true
+            }
+        };
+        
+        // ===== MUTATORS FOR CHAOS MODE =====
+        const Mutators = {
+            current: null,
+            
+            list: [
+                {
+                    name: 'Ballon Géant',
+                    icon: '🔥',
+                    apply: () => {
+                        ball.radius = CONFIG.BALL_RADIUS * 1.5;
+                    },
+                    reset: () => {
+                        ball.radius = CONFIG.BALL_RADIUS;
+                    }
+                },
+                {
+                    name: 'Mini Ballon',
+                    icon: '🤏',
+                    apply: () => {
+                        ball.radius = CONFIG.BALL_RADIUS * 0.7;
+                    },
+                    reset: () => {
+                        ball.radius = CONFIG.BALL_RADIUS;
+                    }
+                },
+                {
+                    name: 'Gravité Lunaire',
+                    icon: '🌙',
+                    apply: () => {
+                        CONFIG.GRAVITY = 90; // Half gravity
+                    },
+                    reset: () => {
+                        CONFIG.GRAVITY = 180;
+                    }
+                },
+                {
+                    name: 'Vent Latéral',
+                    icon: '💨',
+                    apply: () => {
+                        // Wind will be applied in physics update
+                        this.windForce = (Math.random() - 0.5) * 100;
+                    },
+                    reset: () => {
+                        this.windForce = 0;
+                    },
+                    windForce: 0
+                }
+            ],
+            
+            activate() {
+                if (gameMode !== 'chaos') return;
+                
+                // Reset previous mutator
+                if (this.current) {
+                    this.current.reset();
+                }
+                
+                // Select random mutator
+                this.current = this.list[Math.floor(Math.random() * this.list.length)];
+                this.current.apply();
+                
+                // Show mutator notification
+                this.showNotification();
+            },
+            
+            showNotification() {
+                if (!this.current) return;
+                
+                const notification = document.createElement('div');
+                notification.className = 'mutator-notification';
+                notification.innerHTML = `${this.current.icon} ${this.current.name}`;
+                notification.style.cssText = `
+                    position: absolute;
+                    top: 100px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background: rgba(0,0,0,0.8);
+                    color: #fff;
+                    padding: 10px 20px;
+                    border-radius: 20px;
+                    font-size: 16px;
+                    font-weight: bold;
+                    z-index: 300;
+                    animation: mutatorPop 2s ease-out forwards;
+                `;
+                
+                // Add keyframes for animation
+                const style = document.createElement('style');
+                style.textContent = `
+                    @keyframes mutatorPop {
+                        0% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+                        20% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+                        80% { opacity: 1; transform: translateX(-50%) scale(1); }
+                        100% { opacity: 0; transform: translateX(-50%) scale(0.8); }
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                document.getElementById('gameContainer').appendChild(notification);
+                
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                    document.head.removeChild(style);
+                }, 2000);
+            },
+            
+            reset() {
+                if (this.current) {
+                    this.current.reset();
+                    this.current = null;
+                }
+            }
+        };
+        
+        // ===== ENHANCED PHYSICS WITH MUTATOR SUPPORT =====
+        const EnhancedPhysics = {
+            update(dt) {
+                if (!ball.isFlying) return;
+                
+                // Apply wind mutator
+                if (Mutators.current && Mutators.current.windForce) {
+                    ball.vx += Mutators.current.windForce * dt;
+                }
+                
+                // Call original physics
+                PhysicsEngine.update(dt);
+            }
+        };
+        
+        // ===== ACHIEVEMENTS SYSTEM =====
+        const Achievements = {
+            list: [
+                {
+                    id: 'first_goal',
+                    name: 'Premier But',
+                    description: 'Marque ton premier but',
+                    icon: '⚽',
+                    unlocked: false
+                },
+                {
+                    id: 'hat_trick',
+                    name: 'Triplé',
+                    description: 'Marque 3 buts d\'affilée',
+                    icon: '🎯',
+                    unlocked: false
+                },
+                {
+                    id: 'perfect_game',
+                    name: 'Sans Faute',
+                    description: 'Réussis 5/5 en mode classique',
+                    icon: '🏆',
+                    unlocked: false
+                },
+                {
+                    id: 'post_master',
+                    name: 'Maître des Poteaux',
+                    description: 'Touche le poteau 10 fois',
+                    icon: '🎪',
+                    unlocked: false
+                },
+                {
+                    id: 'speed_demon',
+                    name: 'Démon de Vitesse',
+                    description: 'Tire à puissance maximale',
+                    icon: '🔥',
+                    unlocked: false
+                }
+            ],
+            
+            counters: {
+                consecutiveGoals: 0,
+                totalPosts: 0,
+                totalGoals: 0,
+                maxPowerShots: 0
+            },
+            
+            check(event, data = {}) {
+                switch(event) {
+                    case 'goal':
+                        this.counters.totalGoals++;
+                        this.counters.consecutiveGoals++;
+                        
+                        if (this.counters.totalGoals === 1) {
+                            this.unlock('first_goal');
+                        }
+                        if (this.counters.consecutiveGoals === 3) {
+                            this.unlock('hat_trick');
+                        }
+                        break;
+                        
+                    case 'miss':
+                    case 'save':
+                        this.counters.consecutiveGoals = 0;
+                        break;
+                        
+                    case 'post':
+                        this.counters.totalPosts++;
+                        if (this.counters.totalPosts === 10) {
+                            this.unlock('post_master');
+                        }
+                        break;
+                        
+                    case 'max_power':
+                        this.counters.maxPowerShots++;
+                        if (this.counters.maxPowerShots === 1) {
+                            this.unlock('speed_demon');
+                        }
+                        break;
+                        
+                    case 'perfect_classic':
+                        this.unlock('perfect_game');
+                        break;
+                }
+                
+                this.save();
+            },
+            
+            unlock(achievementId) {
+                const achievement = this.list.find(a => a.id === achievementId);
+                if (achievement && !achievement.unlocked) {
+                    achievement.unlocked = true;
+                    this.showUnlock(achievement);
+                }
+            },
+            
+            showUnlock(achievement) {
+                const notification = document.createElement('div');
+                notification.innerHTML = `
+                    <div style="font-size: 24px; margin-bottom: 5px;">${achievement.icon}</div>
+                    <div style="font-weight: bold;">${achievement.name}</div>
+                    <div style="font-size: 12px; opacity: 0.8;">${achievement.description}</div>
+                `;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: linear-gradient(135deg, #ffd700, #ffed4e);
+                    color: #333;
+                    padding: 20px;
+                    border-radius: 15px;
+                    text-align: center;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                    z-index: 1000;
+                    animation: achievementPop 3s ease-out forwards;
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // Play achievement sound
+                AudioManager.playSFX('goal');
+                
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 3000);
+            },
+            
+            load() {
+                try {
+                    const data = localStorage.getItem('pm_achievements_v1');
+                    if (data) {
+                        const saved = JSON.parse(data);
+                        this.list.forEach(achievement => {
+                            const savedAchievement = saved.achievements.find(a => a.id === achievement.id);
+                            if (savedAchievement) {
+                                achievement.unlocked = savedAchievement.unlocked;
+                            }
+                        });
+                        this.counters = {...this.counters, ...saved.counters};
+                    }
+                } catch(e) {
+                    console.warn('Failed to load achievements');
+                }
+            },
+            
+            save() {
+                try {
+                    const data = {
+                        achievements: this.list,
+                        counters: this.counters
+                    };
+                    localStorage.setItem('pm_achievements_v1', JSON.stringify(data));
+                } catch(e) {
+                    console.warn('Failed to save achievements');
+                }
+            }
+        };
+        
+        // ===== ENHANCED GAME MANAGER =====
+        const EnhancedGameManager = {
+            ...GameManager,
+            
+            init() {
+                // Call parent init
+                GameManager.init.call(this);
+                
+                // Load achievements
+                Achievements.load();
+                
+                // Show tutorial on first load
+                if (!localStorage.getItem('pm_tutorial_shown')) {
+                    setTimeout(showTutorial, 1000);
+                    localStorage.setItem('pm_tutorial_shown', 'true');
+                }
+            },
+            
+            handleShotResult(result) {
+                // Handle mutators for chaos mode
+                if (gameMode === 'chaos') {
+                    Mutators.reset();
+                }
+                
+                // Check achievements
+                Achievements.check(result);
+                
+                // Check for max power shot
+                if (dragState.power >= 0.95) {
+                    Achievements.check('max_power');
+                }
+                
+                // Call parent method
+                GameManager.handleShotResult.call(this, result);
+            },
+            
+            nextShot() {
+                // Call parent method
+                GameManager.nextShot.call(this);
+                
+                // Activate mutator for chaos mode
+                if (gameMode === 'chaos') {
+                    Mutators.activate();
+                }
+            },
+            
+            endGame() {
+                // Check for perfect game
+                if (gameMode === 'classic' && score === 5) {
+                    Achievements.check('perfect_classic');
+                }
+                
+                // Reset mutators
+                Mutators.reset();
+                
+                // Call parent method
+                GameManager.endGame.call(this);
+            }
+        };
+        
+        // Replace the original GameManager
+        Object.setPrototypeOf(GameManager, EnhancedGameManager);
+        
+        // ===== ENHANCED PHYSICS ENGINE =====
+        const OriginalPhysicsUpdate = PhysicsEngine.update;
+        PhysicsEngine.update = function(dt) {
+            // Call enhanced physics first
+            EnhancedPhysics.update(dt);
+            
+            // Don't call original since enhanced already does
+        };
+        
+        // ===== PARTICLE EFFECTS =====
+        const ParticleSystem = {
+            particles: [],
+            
+            add(x, y, type) {
+                const configs = {
+                    spark: {
+                        count: 8,
+                        speed: 100,
+                        life: 0.5,
+                        colors: ['#ffff00', '#ff6600', '#ff0000']
+                    },
+                    dust: {
+                        count: 12,
+                        speed: 50,
+                        life: 1.0,
+                        colors: ['#8B4513', '#A0522D', '#D2B48C']
+                    }
+                };
+                
+                const config = configs[type] || configs.spark;
+                
+                for (let i = 0; i < config.count; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * config.speed * 2,
+                        vy: -Math.random() * config.speed,
+                        color: config.colors[Math.floor(Math.random() * config.colors.length)],
+                        life: config.life,
+                        maxLife: config.life,
+                        size: Math.random() * 3 + 1
+                    });
+                }
+            },
+            
+            update(dt) {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 200 * dt; // gravity
+                    p.life -= dt;
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            },
+            
+            render(ctx) {
+                ctx.save();
+                
+                this.particles.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life / p.maxLife;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                
+                ctx.restore();
+            }
+        };
+        
+        // ===== ENHANCED RENDERING =====
+        const OriginalRender = GameManager.render;
+        GameManager.render = function() {
+            // Call original render
+            OriginalRender.call(this);
+            
+            if (currentScreen === 'gameScreen') {
+                // Update and render particles
+                ParticleSystem.update(1/60);
+                ParticleSystem.render(ctx);
+            }
+        };
+        
+        // ===== POST COLLISION ENHANCEMENT =====
+        const OriginalHandlePostCollision = PhysicsEngine.handlePostCollision;
+        PhysicsEngine.handlePostCollision = function(postX, postY) {
+            // Add spark particles
+            ParticleSystem.add(postX, postY, 'spark');
+            
+            // Check achievement
+            Achievements.check('post');
+            
+            // Call original
+            OriginalHandlePostCollision.call(this, postX, postY);
+        };
+        
+        // ===== VIBRATION SUPPORT =====
+        function vibrate(duration = 30) {
+            if (navigator.vibrate) {
+                navigator.vibrate(duration);
+            }
+        }
+        
+        // Add vibration to key events
+        const OriginalShakeScreen = PhysicsEngine.shakeScreen;
+        PhysicsEngine.shakeScreen = function() {
+            vibrate(50);
+            OriginalShakeScreen.call(this);
+        };
+        
+        // ===== ENHANCED AUDIO =====
+        const EnhancedAudio = {
+            playKick() {
+                AudioManager.playSFX('kick');
+                // Add power-based pitch variation
+                const pitchVariation = 1 + (dragState.power - 0.5) * 0.3;
+                setTimeout(() => {
+                    AudioManager.playTone(150 * pitchVariation, 0.1, 'sawtooth', 0.2);
+                }, 50);
+            }
+        };
+        
+        // ===== DEV MODE TOGGLE =====
+        let DEV_MODE = false;
+        
+        // Press 'D' three times quickly to toggle dev mode
+        let devKeyPresses = [];
+        document.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'd') {
+                devKeyPresses.push(Date.now());
+                devKeyPresses = devKeyPresses.filter(t => Date.now() - t < 1000);
+                
+                if (devKeyPresses.length >= 3) {
+                    DEV_MODE = !DEV_MODE;
+                    console.log('Dev mode:', DEV_MODE ? 'ON' : 'OFF');
+                    devKeyPresses = [];
+                }
+            }
+        });
+        
+        // Dev mode overlay
+        function renderDevOverlay() {
+            if (!DEV_MODE || currentScreen !== 'gameScreen') return;
+            
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.7)';
+            ctx.fillRect(5, 5, 200, 120);
+            
+            ctx.fillStyle = '#00ff00';
+            ctx.font = '12px monospace';
+            ctx.fillText(`FPS: ${Math.round(1000/(performance.now() - lastTime))}`, 10, 20);
+            ctx.fillText(`Ball: ${Math.round(ball.x)}, ${Math.round(ball.y)}`, 10, 35);
+            ctx.fillText(`Velocity: ${Math.round(ball.vx)}, ${Math.round(ball.vy)}`, 10, 50);
+            ctx.fillText(`GK: ${Math.round(goalkeeper.x)}`, 10, 65);
+            ctx.fillText(`State: ${gameState}`, 10, 80);
+            ctx.fillText(`Power: ${Math.round(dragState.power * 100)}%`, 10, 95);
+            ctx.fillText(`Mode: ${gameMode}`, 10, 110);
+            
+            // Draw hitboxes
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 2;
+            
+            // Ball hitbox
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Goal area
+            ctx.strokeRect(CONFIG.GOAL_X1, CONFIG.GOAL_Y1, 
+                          CONFIG.GOAL_X2 - CONFIG.GOAL_X1, CONFIG.GOAL_Y2 - CONFIG.GOAL_Y1);
+            
+            // Posts
+            ctx.beginPath();
+            ctx.arc(CONFIG.GOAL_X1, CONFIG.GOAL_Y1, CONFIG.POST_RADIUS, 0, Math.PI * 2);
+            ctx.arc(CONFIG.GOAL_X2, CONFIG.GOAL_Y1, CONFIG.POST_RADIUS, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+        
+        // Add dev overlay to render loop
+        const OriginalRenderWithDev = GameManager.render;
+        GameManager.render = function() {
+            OriginalRenderWithDev.call(this);
+            renderDevOverlay();
+        };
+        
+        console.log('⚽ Penalty Master Mobile - Fully Loaded!');
+        console.log('Features: Physics, AI, Achievements, Mutators, Particles, Dev Mode');
+        console.log('Press D 3x quickly for dev mode');
+    </script>
+</body>
+</html>
