@@ -998,6 +998,7 @@
             },
             
             handlePointerDown(e) {
+                console.log('Pointer down, gameState:', gameState);
                 if (gameState !== 'AIMING' && gameState !== 'READY') return;
                 if (isPaused) return;
                 
@@ -1005,12 +1006,16 @@
                 const x = (e.clientX - rect.left) * (canvas.width / rect.width);
                 const y = (e.clientY - rect.top) * (canvas.height / rect.height);
                 
-                // Check if touching the ball
+                console.log('Touch at:', x, y, 'Ball at:', ball.x, ball.y);
+                
+                // Check if touching the ball (larger touch area)
                 const dx = x - ball.x;
                 const dy = y - ball.y;
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 
-                if (distance <= ball.radius * 2) {
+                console.log('Distance to ball:', distance, 'Ball radius:', ball.radius);
+                
+                if (distance <= ball.radius * 3) { // Larger touch area
                     dragState.isDragging = true;
                     dragState.startX = x;
                     dragState.startY = y;
@@ -1020,6 +1025,7 @@
                     gameState = 'AIMING';
                     powerIndicator.classList.add('visible');
                     
+                    console.log('Ball grabbed, entering AIMING state');
                     AudioManager.playSFX('button');
                     e.preventDefault();
                 }
